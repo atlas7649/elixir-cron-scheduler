@@ -107,6 +107,7 @@ defmodule CronyxTest do
     assert {:ok, result} = Cronyx.next("*/15 * * * *", datetime)
     assert result.utc_offset == 0
     assert result.std_offset == 3600
+    assert result.zone_abbr == "+01:00"
   end
 
   test "preserves a regex fixed offset" do
@@ -129,6 +130,7 @@ defmodule CronyxTest do
     assert result.time_zone == "+02:00"
     assert result.utc_offset == 7200
     assert result.std_offset == 0
+    assert result.zone_abbr == "+02:00"
   end
 
   test "valid? rejects non-binary input" do
