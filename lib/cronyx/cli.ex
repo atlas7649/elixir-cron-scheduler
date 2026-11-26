@@ -1,24 +1,98 @@
 defmodule Cronyx.CLI do
   @moduledoc false
 
+  @version "0.1.0"
+
   def main(argv) do
-    case argv do
-      [expression] ->
-        run(expression, nil)
+    case parse_args(argv) do
+      {:ok, opts, expression, datetime_string} ->
+        run(expression, datetime_string, opts)
 
-      [expression, datetime] ->
-        run(expression, datetime)
-
-      _ ->
+      {:help} ->
         usage()
+        System.halt(0)
+
+      {:version} ->
+        IO.puts(@version)
+        System.halt(0)
+
+      {:error, message} ->
+        IO.puts(:stderr, "error: " <> message)
+        usage_short()
         System.halt(2)
     end
   end
 
-  defp run(expression, datetime_string) do
+  defp parse_args(argv) do
+    parse_args(argv, %{}, nil, nil)
+  end
+
+  defp parse_args([], _opts, nil, _datetime_string) do
+    {:error, "missing cron expression"}
+  end
+
+  defp parse_args([], opts, expression, datetime_string) do
+    {:ok, opts, expression, datetime_string}
+  end
+
+  defp parse_args(["-h" | rest], opts, expression, datetime_string) do
+    parse_args(["--help" | rest], opts, expression, datetime_string)
+  end
+
+  defp parse_args(["--help" | _rest], _opts, _expression, _datetime_string) do
+    {:help}
+  end
+
+  defp parse_args(["-v" | rest], opts, expression, datetime_string) do
+    parse_args(["--version" | rest], opts, expression, datetime_string)
+  end
+
+  defp parse_args(["--version" | _rest], _opts, _expression, _datetime_string) do
+    {:version}
+  end
+
+  defp parse_args(["-n", value | rest], opts, expression, datetime_string) do
+    case Integer.parse(value) do
+      {count, ""} when count > 0 ->
+        parse_args(rest, Map.put(opts, :count, count), expression, datetime_string)
+
+      _ ->
+        {:error, "invalid count: #{value}"}
+    end
+  end
+
+  defp parse_args(["--count", value | rest], opts, expression, datetime_string) do
+    parse_args(["-n", value | rest], opts, expression, datetime_string)
+  end
+
+  defp parse_args(["--count=" <> value | rest], opts, expression, datetime_string) do
+    parse_args(["-n", value | rest], opts, expression, datetime_string)
+  end
+
+  defp parse_args([arg | rest], opts, expression, datetime_string) do
+    cond do
+      String.starts_with?(arg, "-") and arg != "-" ->
+        {:error, "unknown option: #{arg}"}
+
+      expression == nil ->
+        parse_args(rest, opts, arg, datetime_string)
+
+      datetime_string == nil ->
+        parse_args(rest, opts, expression, arg)
+
+      true ->
+        {:error, "too many arguments"}
+    end
+  end
+
+  defp run(expression, datetime_string, opts) do
+    count = Map.get(opts, :count, 1)
+
     with {:ok, start} <- parse_start(datetime_string),
-         {:ok, result} <- Cronyx.next(expression, start) do
-      IO.puts(format(result))
+         {:ok, results} <- compute(expression, start, count) do
+      results
+      |> List.wrap()
+      |> Enum.each(fn result -> IO.puts(format(result)) end)
     else
       {:error, :invalid_field_count} ->
         IO.puts(:stderr, "error: expected exactly five cron fields")
@@ -36,10 +110,26 @@ defmodule Cronyx.CLI do
         IO.puts(:stderr, "error: no matching time within five years")
         System.halt(1)
 
+      {:error, :invalid_expression} ->
+        IO.puts(:stderr, "error: invalid cron expression")
+        System.halt(1)
+
+      {:error, :invalid_datetime} ->
+        IO.puts(:stderr, "error: invalid start datetime")
+        System.halt(1)
+
       {:error, _reason} ->
         IO.puts(:stderr, "error: invalid cron expression or datetime")
         System.halt(1)
     end
+  end
+
+  defp compute(expression, start, 1) do
+    Cronyx.next(expression, start)
+  end
+
+  defp compute(expression, start, count) when count > 1 do
+    Cronyx.next_occurrences(expression, start, count)
   end
 
   defp parse_start(nil) do
@@ -71,8 +161,25 @@ defmodule Cronyx.CLI do
     DateTime.to_iso8601(datetime)
   end
 
+  defp format(%NaiveDateTime{} = datetime) do
+    NaiveDateTime.to_iso8601(datetime)
+  end
+
+  defp usage_short do
+    IO.puts(:stderr, "Usage: cronyx [options] CRON_EXPRESSION [START_DATETIME]")
+  end
+
   defp usage do
-    IO.puts(:stderr, "Usage: cronyx CRON_EXPRESSION [START_DATETIME]")
-    IO.puts(:stderr, "Example: cronyx \"*/15 * * * *\" \"2024-01-01T00:00:00Z\"")
+    IO.puts(:stderr, "Usage: cronyx [options] CRON_EXPRESSION [START_DATETIME]")
+    IO.puts(:stderr, "")
+    IO.puts(:stderr, "Options:")
+    IO.puts(:stderr, "  -n, --count N   print N upcoming run times (default 1)")
+    IO.puts(:stderr, "  -h, --help      show this help")
+    IO.puts(:stderr, "  -v, --version   show version")
+    IO.puts(:stderr, "")
+    IO.puts(:stderr, "Examples:")
+    IO.puts(:stderr, "  cronyx \"*/15 * * * *\"")
+    IO.puts(:stderr, "  cronyx \"0 9 * * Mon-Fri\" \"2024-01-01T00:00:00Z\"")
+    IO.puts(:stderr, "  cronyx -n 5 \"*/15 * * * *\"")
   end
 end

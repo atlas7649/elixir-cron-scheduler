@@ -41,7 +41,19 @@ of upcoming run times.
 
 # Next run after an explicit start time
 ./cronyx "0 9 * * Mon-Fri" "2024-01-01T00:00:00Z"
+
+# Print the next five runs
+./cronyx -n 5 "*/15 * * * *"
+
+# Show help
+./cronyx --help
 ```
+
+Options:
+
+* `-n, --count N` - print N upcoming run times (default 1)
+* `-h, --help` - show help
+* `-v, --version` - show version
 
 ## Expression syntax
 
