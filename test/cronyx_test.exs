@@ -140,4 +140,9 @@ defmodule CronyxTest do
   test "next_from_now rejects non-binary input" do
     assert {:error, :invalid_expression} = Cronyx.next_from_now(123)
   end
+
+  test "rolls over to the next month when searching" do
+    start = ~N[2024-01-31 23:59:30]
+    assert {:ok, ~N[2024-02-01 00:00:00]} = Cronyx.next("* * * * *", start)
+  end
 end
