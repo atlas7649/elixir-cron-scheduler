@@ -420,7 +420,7 @@ defmodule Cronyx do
     parts = String.split(field, ",")
 
     if Enum.any?(parts, &(&1 == "")) do
-      {:error, :invalid_field}
+      {:error, :empty_field}
     else
       result =
         Enum.reduce_while(parts, MapSet.new(), fn part, accumulator ->
