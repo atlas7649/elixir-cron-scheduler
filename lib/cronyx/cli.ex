@@ -51,6 +51,15 @@ defmodule Cronyx.CLI do
     {:version}
   end
 
+  defp parse_args(["-n" <> value | rest], opts, expression, datetime_string)
+       when value != "" do
+    parse_args(["-n", value | rest], opts, expression, datetime_string)
+  end
+
+  defp parse_args(["-n"], _opts, _expression, _datetime_string) do
+    {:error, "missing count value"}
+  end
+
   defp parse_args(["-n", value | rest], opts, expression, datetime_string) do
     case Integer.parse(value) do
       {count, ""} when count > 0 ->
@@ -59,6 +68,10 @@ defmodule Cronyx.CLI do
       _ ->
         {:error, "invalid count: #{value}"}
     end
+  end
+
+  defp parse_args(["--count"], _opts, _expression, _datetime_string) do
+    {:error, "missing count value"}
   end
 
   defp parse_args(["--count", value | rest], opts, expression, datetime_string) do
