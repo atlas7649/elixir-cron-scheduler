@@ -62,7 +62,7 @@ defmodule Cronyx.CLI do
 
   defp parse_args(["-n", value | rest], opts, expression, datetime_string) do
     case Integer.parse(value) do
-      {count, ""} when count > 0 ->
+      {count, ""} when count >= 0 ->
         parse_args(rest, Map.put(opts, :count, count), expression, datetime_string)
 
       _ ->
@@ -137,6 +137,10 @@ defmodule Cronyx.CLI do
     end
   end
 
+  defp compute(expression, start, 0) do
+    Cronyx.next_occurrences(expression, start, 0)
+  end
+
   defp compute(expression, start, 1) do
     Cronyx.next(expression, start)
   end
@@ -161,7 +165,7 @@ defmodule Cronyx.CLI do
               {:ok, datetime} -> {:ok, datetime}
               {:ambiguous, datetime, _other} -> {:ok, datetime}
               {:gap, datetime, _other} -> {:ok, datetime}
-              {:error, reason} -> {:error, reason}
+              {:error, _reason} -> {:error, :invalid_datetime}
             end
 
           {:error, _reason} ->
