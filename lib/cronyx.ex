@@ -360,17 +360,16 @@ defmodule Cronyx do
   defp increment_date(calendar, year, month, day) do
     day = day + 1
 
-    if day > days_in_month(calendar, year, month) do
-      day = 1
-      month = month + 1
+    cond do
+      day <= days_in_month(calendar, year, month) ->
+        {year, month, day}
 
-      if month > 12 do
-        month = 1
-        year = year + 1
-      end
+      month < 12 ->
+        {year, month + 1, 1}
+
+      true ->
+        {year + 1, 1, 1}
     end
-
-    {year, month, day}
   end
 
   defp next_allowed_month(year, month, allowed_months) do
