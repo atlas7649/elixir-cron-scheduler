@@ -124,14 +124,16 @@ defmodule Cronyx do
   end
 
   defp datetime_matches?(cron, %NaiveDateTime{} = datetime) do
-    MapSet.member?(cron.minute, datetime.minute) and
+    valid_naive_datetime?(datetime) and
+      MapSet.member?(cron.minute, datetime.minute) and
       MapSet.member?(cron.hour, datetime.hour) and
       MapSet.member?(cron.month, datetime.month) and
       day_matches?(cron, datetime.calendar, datetime.year, datetime.month, datetime.day)
   end
 
   defp datetime_matches?(cron, %DateTime{} = datetime) do
-    MapSet.member?(cron.minute, datetime.minute) and
+    valid_datetime?(datetime) and
+      MapSet.member?(cron.minute, datetime.minute) and
       MapSet.member?(cron.hour, datetime.hour) and
       MapSet.member?(cron.month, datetime.month) and
       day_matches?(cron, datetime.calendar, datetime.year, datetime.month, datetime.day)
@@ -140,15 +142,23 @@ defmodule Cronyx do
   defp datetime_matches?(_cron, _datetime), do: false
 
   defp find_next(%__MODULE__{} = cron, %NaiveDateTime{} = start) do
-    base = truncate_naive(start)
-    limit = add_years_naive(base, 5)
-    search_days(cron, start, limit, {base.year, base.month, base.day}, :naive)
+    if valid_naive_datetime?(start) do
+      base = truncate_naive(start)
+      limit = add_years_naive(base, 5)
+      search_days(cron, start, limit, {base.year, base.month, base.day}, :naive)
+    else
+      {:error, :invalid_datetime}
+    end
   end
 
   defp find_next(%__MODULE__{} = cron, %DateTime{} = start) do
-    base = truncate_datetime(start)
-    limit = add_years_datetime(base, 5)
-    search_days(cron, start, limit, {base.year, base.month, base.day}, :datetime)
+    if valid_datetime?(start) do
+      base = truncate_datetime(start)
+      limit = add_years_datetime(base, 5)
+      search_days(cron, start, limit, {base.year, base.month, base.day}, :datetime)
+    else
+      {:error, :invalid_datetime}
+    end
   end
 
   defp find_next(_cron, _datetime), do: {:error, :invalid_datetime}
@@ -306,6 +316,37 @@ defmodule Cronyx do
   defp truncate_datetime(datetime) do
     %DateTime{datetime | second: 0, microsecond: {0, 0}}
   end
+
+  defp valid_naive_datetime?(%NaiveDateTime{} = datetime) do
+    valid_calendar_date?(datetime.calendar, datetime.year, datetime.month, datetime.day) and
+      valid_time?(datetime.hour, datetime.minute, datetime.second, datetime.microsecond)
+  end
+
+  defp valid_datetime?(%DateTime{} = datetime) do
+    valid_calendar_date?(datetime.calendar, datetime.year, datetime.month, datetime.day) and
+      valid_time?(datetime.hour, datetime.minute, datetime.second, datetime.microsecond) and
+      is_integer(datetime.utc_offset) and
+      is_integer(datetime.std_offset) and
+      is_binary(datetime.time_zone)
+  end
+
+  defp valid_calendar_date?(calendar, year, month, day) do
+    is_atom(calendar) and function_exported?(calendar, :valid_date?, 3) and
+      calendar.valid_date?(year, month, day)
+  end
+
+  defp valid_time?(hour, minute, second, microsecond) do
+    hour in 0..23 and minute in 0..59 and second in 0..59 and
+      valid_microsecond?(microsecond)
+  end
+
+  defp valid_microsecond?({value, precision})
+       when is_integer(value) and value >= 0 and value <= 999_999 and
+              is_integer(precision) and precision >= 0 and precision <= 6 do
+    true
+  end
+
+  defp valid_microsecond?(_), do: false
 
   defp add_years_naive(datetime, years) do
     year = datetime.year + years
