@@ -99,7 +99,8 @@ defmodule Cronyx do
   @doc "Computes the requested number of upcoming run times."
   def next_occurrences(expression, datetime, count) do
     with {:ok, cron} <- normalize_expression(expression),
-         {:ok, _count} <- validate_count(count) do
+         {:ok, _count} <- validate_count(count),
+         {:ok, _datetime} <- validate_datetime(datetime) do
       collect_occurrences(cron, datetime, count, [])
     end
   end
@@ -113,6 +114,24 @@ defmodule Cronyx do
   end
 
   defp validate_count(_), do: {:error, :invalid_count}
+
+  defp validate_datetime(%NaiveDateTime{} = datetime) do
+    if valid_naive_datetime?(datetime) do
+      {:ok, datetime}
+    else
+      {:error, :invalid_datetime}
+    end
+  end
+
+  defp validate_datetime(%DateTime{} = datetime) do
+    if valid_datetime?(datetime) do
+      {:ok, datetime}
+    else
+      {:error, :invalid_datetime}
+    end
+  end
+
+  defp validate_datetime(_), do: {:error, :invalid_datetime}
 
   defp collect_occurrences(_cron, _current, 0, acc), do: {:ok, Enum.reverse(acc)}
 
