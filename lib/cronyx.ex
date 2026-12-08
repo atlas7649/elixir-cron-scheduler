@@ -351,12 +351,14 @@ defmodule Cronyx do
   end
 
   defp valid_calendar_date?(calendar, year, month, day) do
-    is_atom(calendar) and function_exported?(calendar, :valid_date?, 3) and
+    is_atom(calendar) and is_integer(year) and is_integer(month) and is_integer(day) and
+      function_exported?(calendar, :valid_date?, 3) and
       calendar.valid_date?(year, month, day)
   end
 
   defp valid_time?(hour, minute, second, microsecond) do
-    hour in 0..23 and minute in 0..59 and second in 0..59 and
+    is_integer(hour) and is_integer(minute) and is_integer(second) and
+      hour in 0..23 and minute in 0..59 and second in 0..59 and
       valid_microsecond?(microsecond)
   end
 
