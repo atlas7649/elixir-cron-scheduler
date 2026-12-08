@@ -347,7 +347,9 @@ defmodule Cronyx do
       is_integer(datetime.utc_offset) and
       is_integer(datetime.std_offset) and
       is_binary(datetime.time_zone) and
-      is_binary(datetime.zone_abbr)
+      datetime.time_zone != "" and
+      is_binary(datetime.zone_abbr) and
+      datetime.zone_abbr != ""
   end
 
   defp valid_calendar_date?(calendar, year, month, day) do
