@@ -367,18 +367,18 @@ defmodule Cronyx do
   defp valid_microsecond?({value, precision})
        when is_integer(value) and value >= 0 and value <= 999_999 and
               is_integer(precision) and precision >= 0 and precision <= 6 do
-    value < microsecond_limit(precision)
+    rem(value, microsecond_step(precision)) == 0
   end
 
   defp valid_microsecond?(_), do: false
 
-  defp microsecond_limit(0), do: 1
-  defp microsecond_limit(1), do: 10
-  defp microsecond_limit(2), do: 100
-  defp microsecond_limit(3), do: 1000
-  defp microsecond_limit(4), do: 10_000
-  defp microsecond_limit(5), do: 100_000
-  defp microsecond_limit(6), do: 1_000_000
+  defp microsecond_step(0), do: 1_000_000
+  defp microsecond_step(1), do: 100_000
+  defp microsecond_step(2), do: 10_000
+  defp microsecond_step(3), do: 1_000
+  defp microsecond_step(4), do: 100
+  defp microsecond_step(5), do: 10
+  defp microsecond_step(6), do: 1
 
   defp add_years_naive(datetime, years) do
     year = datetime.year + years
