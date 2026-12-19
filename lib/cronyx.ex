@@ -367,7 +367,8 @@ defmodule Cronyx do
   defp valid_microsecond?({value, precision})
        when is_integer(value) and value >= 0 and value <= 999_999 and
               is_integer(precision) and precision >= 0 and precision <= 6 do
-    rem(value, microsecond_step(precision)) == 0
+    rem(value, microsecond_step(precision)) == 0 and
+      (precision == 0 or rem(value, microsecond_step(precision - 1)) != 0 or value == 0)
   end
 
   defp valid_microsecond?(_), do: false
