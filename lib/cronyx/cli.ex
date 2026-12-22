@@ -150,7 +150,8 @@ defmodule Cronyx.CLI do
   end
 
   defp parse_start(nil) do
-    {:ok, DateTime.utc_now()}
+    now = DateTime.utc_now()
+    {:ok, %DateTime{now | microsecond: {0, 0}}}
   end
 
   defp parse_start(value) do

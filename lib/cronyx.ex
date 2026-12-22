@@ -93,7 +93,8 @@ defmodule Cronyx do
 
   @doc "Computes the next run time from the current UTC time."
   def next_from_now(expression) do
-    next(expression, DateTime.utc_now())
+    now = DateTime.utc_now()
+    next(expression, %DateTime{now | microsecond: {0, 0}})
   end
 
   @doc "Computes the requested number of upcoming run times."
