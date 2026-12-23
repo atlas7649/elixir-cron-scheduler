@@ -145,6 +145,8 @@ defmodule Cronyx do
 
   defp datetime_matches?(cron, %NaiveDateTime{} = datetime) do
     valid_naive_datetime?(datetime) and
+      datetime.second == 0 and
+      datetime.microsecond == {0, 0} and
       MapSet.member?(cron.minute, datetime.minute) and
       MapSet.member?(cron.hour, datetime.hour) and
       MapSet.member?(cron.month, datetime.month) and
@@ -153,6 +155,8 @@ defmodule Cronyx do
 
   defp datetime_matches?(cron, %DateTime{} = datetime) do
     valid_datetime?(datetime) and
+      datetime.second == 0 and
+      datetime.microsecond == {0, 0} and
       MapSet.member?(cron.minute, datetime.minute) and
       MapSet.member?(cron.hour, datetime.hour) and
       MapSet.member?(cron.month, datetime.month) and
