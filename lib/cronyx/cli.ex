@@ -157,12 +157,12 @@ defmodule Cronyx.CLI do
   defp parse_start(value) do
     case DateTime.from_iso8601(value) do
       {:ok, datetime, _offset} ->
-        {:ok, datetime}
+        {:ok, canonicalize_datetime(datetime)}
 
       {:error, _reason} ->
         case NaiveDateTime.from_iso8601(value) do
           {:ok, naive} ->
-            case DateTime.from_naive(naive, "Etc/UTC") do
+            case DateTime.from_naive(canonicalize_naive(naive), "Etc/UTC") do
               {:ok, datetime} -> {:ok, datetime}
               {:ambiguous, datetime, _other} -> {:ok, datetime}
               {:gap, datetime, _other} -> {:ok, datetime}
@@ -174,6 +174,32 @@ defmodule Cronyx.CLI do
         end
     end
   end
+
+  defp canonicalize_datetime(%DateTime{} = datetime) do
+    %DateTime{datetime | microsecond: canonical_microsecond(datetime.microsecond)}
+  end
+
+  defp canonicalize_naive(%NaiveDateTime{} = naive) do
+    %NaiveDateTime{naive | microsecond: canonical_microsecond(naive.microsecond)}
+  end
+
+  defp canonical_microsecond({0, _precision}), do: {0, 0}
+
+  defp canonical_microsecond({value, precision})
+       when is_integer(value) and value >= 0 and value <= 999_999 and
+              is_integer(precision) and precision >= 0 and precision <= 6 do
+    {value, 6 - trailing_zeros(value, 0)}
+  end
+
+  defp canonical_microsecond(microsecond), do: microsecond
+
+  defp trailing_zeros(0, count), do: count
+
+  defp trailing_zeros(value, count) when rem(value, 10) == 0 do
+    trailing_zeros(div(value, 10), count + 1)
+  end
+
+  defp trailing_zeros(_value, count), do: count
 
   defp format(%DateTime{} = datetime) do
     DateTime.to_iso8601(datetime)
