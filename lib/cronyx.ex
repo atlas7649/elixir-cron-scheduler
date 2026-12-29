@@ -101,8 +101,8 @@ defmodule Cronyx do
   def next_occurrences(expression, datetime, count) do
     with {:ok, cron} <- normalize_expression(expression),
          {:ok, _count} <- validate_count(count),
-         {:ok, _datetime} <- validate_datetime(datetime) do
-      collect_occurrences(cron, datetime, count, [])
+         {:ok, valid_datetime} <- validate_datetime(datetime) do
+      collect_occurrences(cron, valid_datetime, count, [])
     end
   end
 
@@ -117,6 +117,8 @@ defmodule Cronyx do
   defp validate_count(_), do: {:error, :invalid_count}
 
   defp validate_datetime(%NaiveDateTime{} = datetime) do
+    datetime = canonicalize_naive(datetime)
+
     if valid_naive_datetime?(datetime) do
       {:ok, datetime}
     else
@@ -125,6 +127,8 @@ defmodule Cronyx do
   end
 
   defp validate_datetime(%DateTime{} = datetime) do
+    datetime = canonicalize_datetime(datetime)
+
     if valid_datetime?(datetime) do
       {:ok, datetime}
     else
@@ -144,6 +148,8 @@ defmodule Cronyx do
   end
 
   defp datetime_matches?(cron, %NaiveDateTime{} = datetime) do
+    datetime = canonicalize_naive(datetime)
+
     valid_naive_datetime?(datetime) and
       datetime.second == 0 and
       datetime.microsecond == {0, 0} and
@@ -154,6 +160,8 @@ defmodule Cronyx do
   end
 
   defp datetime_matches?(cron, %DateTime{} = datetime) do
+    datetime = canonicalize_datetime(datetime)
+
     valid_datetime?(datetime) and
       datetime.second == 0 and
       datetime.microsecond == {0, 0} and
@@ -166,6 +174,8 @@ defmodule Cronyx do
   defp datetime_matches?(_cron, _datetime), do: false
 
   defp find_next(%__MODULE__{} = cron, %NaiveDateTime{} = start) do
+    start = canonicalize_naive(start)
+
     if valid_naive_datetime?(start) do
       base = truncate_naive(start)
       limit = add_years_naive(base, 5)
@@ -176,6 +186,8 @@ defmodule Cronyx do
   end
 
   defp find_next(%__MODULE__{} = cron, %DateTime{} = start) do
+    start = canonicalize_datetime(start)
+
     if valid_datetime?(start) do
       base = truncate_datetime(start)
       limit = add_years_datetime(base, 5)
@@ -340,6 +352,32 @@ defmodule Cronyx do
   defp truncate_datetime(datetime) do
     %DateTime{datetime | second: 0, microsecond: {0, 0}}
   end
+
+  defp canonicalize_naive(%NaiveDateTime{} = naive) do
+    %NaiveDateTime{naive | microsecond: canonical_microsecond(naive.microsecond)}
+  end
+
+  defp canonicalize_datetime(%DateTime{} = datetime) do
+    %DateTime{datetime | microsecond: canonical_microsecond(datetime.microsecond)}
+  end
+
+  defp canonical_microsecond({0, _precision}), do: {0, 0}
+
+  defp canonical_microsecond({value, precision})
+       when is_integer(value) and value >= 0 and value <= 999_999 and
+              is_integer(precision) and precision >= 0 and precision <= 6 do
+    {value, 6 - trailing_zeros(value, 0)}
+  end
+
+  defp canonical_microsecond(microsecond), do: microsecond
+
+  defp trailing_zeros(0, count), do: count
+
+  defp trailing_zeros(value, count) when rem(value, 10) == 0 do
+    trailing_zeros(div(value, 10), count + 1)
+  end
+
+  defp trailing_zeros(_value, count), do: count
 
   defp valid_naive_datetime?(%NaiveDateTime{} = datetime) do
     valid_calendar_date?(datetime.calendar, datetime.year, datetime.month, datetime.day) and
