@@ -361,7 +361,10 @@ defmodule Cronyx do
     %DateTime{datetime | microsecond: canonical_microsecond(datetime.microsecond)}
   end
 
-  defp canonical_microsecond({0, _precision}), do: {0, 0}
+  defp canonical_microsecond({0, precision})
+       when is_integer(precision) and precision >= 0 and precision <= 6 do
+    {0, 0}
+  end
 
   defp canonical_microsecond({value, precision})
        when is_integer(value) and value >= 0 and value <= 999_999 and

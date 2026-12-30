@@ -145,4 +145,23 @@ defmodule CronyxTest do
     start = ~N[2024-01-31 23:59:30]
     assert {:ok, ~N[2024-02-01 00:00:00]} = Cronyx.next("* * * * *", start)
   end
+
+  test "rejects an invalid microsecond precision" do
+    datetime = %DateTime{
+      year: 2024,
+      month: 1,
+      day: 1,
+      hour: 0,
+      minute: 0,
+      second: 0,
+      microsecond: {0, 7},
+      time_zone: "Etc/UTC",
+      utc_offset: 0,
+      std_offset: 0,
+      zone_abbr: "UTC",
+      calendar: Calendar.ISO
+    }
+
+    assert {:error, :invalid_datetime} = Cronyx.next("*/15 * * * *", datetime)
+  end
 end
