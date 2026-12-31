@@ -367,21 +367,10 @@ defmodule Cronyx do
   end
 
   defp canonical_microsecond({value, precision})
-       when is_integer(value) and value >= 0 and value <= 999_999 and
+       when is_integer(value) and value > 0 and value <= 999_999 and
               is_integer(precision) and precision >= 0 and precision <= 6 do
-    scale = microsecond_step(precision)
-    scaled = value * scale
-
-    if scaled <= 999_999 do
-      if scaled == 0 do
-        {0, 0}
-      else
-        tz = trailing_zeros(scaled, 0)
-        {div(scaled, microsecond_step(6 - tz)), 6 - tz}
-      end
-    else
-      {value, precision}
-    end
+    tz = trailing_zeros(value, 0)
+    {value, min(precision, max(0, 6 - tz))}
   end
 
   defp canonical_microsecond(microsecond), do: microsecond
@@ -425,10 +414,7 @@ defmodule Cronyx do
   defp valid_microsecond?({value, precision})
        when is_integer(value) and value >= 0 and value <= 999_999 and
               is_integer(precision) and precision >= 0 and precision <= 6 do
-    scaled = value * microsecond_step(precision)
-
-    scaled <= 999_999 and
-      canonical_microsecond({value, precision}) == {value, precision}
+    rem(value, microsecond_step(precision)) == 0
   end
 
   defp valid_microsecond?(_), do: false

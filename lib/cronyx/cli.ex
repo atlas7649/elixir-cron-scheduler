@@ -189,21 +189,10 @@ defmodule Cronyx.CLI do
   end
 
   defp canonical_microsecond({value, precision})
-       when is_integer(value) and value >= 0 and value <= 999_999 and
+       when is_integer(value) and value > 0 and value <= 999_999 and
               is_integer(precision) and precision >= 0 and precision <= 6 do
-    scale = microsecond_step(precision)
-    scaled = value * scale
-
-    if scaled <= 999_999 do
-      if scaled == 0 do
-        {0, 0}
-      else
-        tz = trailing_zeros(scaled, 0)
-        {div(scaled, microsecond_step(6 - tz)), 6 - tz}
-      end
-    else
-      {value, precision}
-    end
+    tz = trailing_zeros(value, 0)
+    {value, min(precision, max(0, 6 - tz))}
   end
 
   defp canonical_microsecond(microsecond), do: microsecond
@@ -215,14 +204,6 @@ defmodule Cronyx.CLI do
   end
 
   defp trailing_zeros(_value, count), do: count
-
-  defp microsecond_step(0), do: 1_000_000
-  defp microsecond_step(1), do: 100_000
-  defp microsecond_step(2), do: 10_000
-  defp microsecond_step(3), do: 1_000
-  defp microsecond_step(4), do: 100
-  defp microsecond_step(5), do: 10
-  defp microsecond_step(6), do: 1
 
   defp format(%DateTime{} = datetime) do
     DateTime.to_iso8601(datetime)
