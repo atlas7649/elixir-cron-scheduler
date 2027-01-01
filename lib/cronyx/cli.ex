@@ -131,6 +131,10 @@ defmodule Cronyx.CLI do
         IO.puts(:stderr, "error: invalid start datetime")
         System.halt(1)
 
+      {:error, :invalid_count} ->
+        IO.puts(:stderr, "error: invalid count")
+        System.halt(1)
+
       {:error, _reason} ->
         IO.puts(:stderr, "error: invalid cron expression or datetime")
         System.halt(1)
@@ -150,8 +154,7 @@ defmodule Cronyx.CLI do
   end
 
   defp parse_start(nil) do
-    now = DateTime.utc_now()
-    {:ok, %DateTime{now | microsecond: {0, 0}}}
+    {:ok, DateTime.utc_now()}
   end
 
   defp parse_start(value) do
